@@ -1172,6 +1172,23 @@
     to { background-size: 100% 2px; }
   }
 
+  /* office-hours notice (Meet a SAPA) */
+  .notice-overlay {
+    position: fixed; inset: 0; z-index: 200; padding: 1rem;
+    background: rgba(26, 26, 26, 0.45);
+    display: flex; align-items: center; justify-content: center;
+    animation: noticeFade 0.2s ease-out;
+  }
+  .notice-overlay[hidden] { display: none; }
+  .notice-card {
+    background: white; border-radius: 14px; border-top: 4px solid var(--uf-orange);
+    max-width: 26rem; width: 100%; padding: 1.75rem 1.75rem 1.5rem; text-align: center;
+    box-shadow: 0 24px 48px -16px rgba(0, 33, 165, 0.35);
+  }
+  .notice-card h2 { font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 1.5rem; color: var(--uf-blue); margin-bottom: 0.6rem; }
+  .notice-card p { color: var(--ink-soft); margin-bottom: 1.4rem; }
+  @keyframes noticeFade { from { opacity: 0; } to { opacity: 1; } }
+
 </style>
 </head>
 <body>
@@ -1187,6 +1204,14 @@
 </nav>
 
 <main id="app"></main>
+
+<div class="notice-overlay" id="oh-notice" hidden>
+  <div class="notice-card" role="dialog" aria-modal="true" aria-labelledby="oh-notice-title">
+    <h2 id="oh-notice-title">Office hours</h2>
+    <p>Office hours will resume when classes start in the Spring semester.</p>
+    <button class="btn btn-primary" id="oh-notice-ok" type="button">OK</button>
+  </div>
+</div>
 
 <footer>
   <div class="footer-inner">
@@ -1404,31 +1429,10 @@ const pages = {
           <p>Want a SAPA at your org's GBM or event? We're happy to bring the info session to you. Just email us a date and we'll coordinate.</p>
           <div class="buttons">
             <a href="mailto:${EMAIL}?subject=SAPA%20presentation%20request" class="btn btn-ghost">Request a presentation</a>
-            <a href="files/SAPA-Info-Sessions-Fall-2026.pdf" target="_blank" rel="noopener" class="btn btn-ghost">Info session calendar</a>
-          </div>
-        </div>
-      </section>
-
-      <section class="events" id="events">
-        <div class="block-header">
-          <div class="eyebrow">On the calendar</div>
-          <h2>Study-abroad <span class="italic">events</span>.</h2>
-        </div>
-        <div class="events-list">
-          <div class="event-row">
-            <div class="when">Tue & Wed<br/>3–4 PM</div>
-            <div class="what"><h3>Study Abroad Info Session</h3><p>Weekly during Fall & Spring at the UF International Center.</p></div>
-            <div class="tag2">Weekly</div>
-          </div>
-          <div class="event-row featured">
-            <div class="when">Oct 6</div>
-            <div class="what"><h3>Fall Study Abroad Fair</h3><p>10 AM–3 PM in the Reitz Union Grand Ballroom. <a href="https://calendar.ufl.edu/internationalcenter/event/54857-study-abroad-fair" target="_blank" rel="noopener">Learn more</a></p></div>
-            <div class="tag2">Each fall</div>
-          </div>
-          <div class="event-row">
-            <div class="when">Before you go</div>
-            <div class="what"><h3>Pre-Departure Conference</h3><p>Required prep for students about to leave. Logistics, safety, culture, and last questions answered.</p></div>
-            <div class="tag2">Outgoing</div>
+            <div class="btn-disabled-wrap">
+              <span class="btn btn-ghost btn-disabled" aria-disabled="true">Info session calendar</span>
+              <span class="btn-coming-soon">Check back later</span>
+            </div>
           </div>
         </div>
       </section>
@@ -1712,11 +1716,31 @@ function render() {
   });
 
   if (hash === 'advisors' || hash === '') { /* no-op */ }
-  if (hash === 'advisors') initAdvisorsPage();
+  if (hash === 'advisors') { initAdvisorsPage(); showOfficeHoursNotice(); }
+  else document.getElementById('oh-notice').hidden = true;
   if (hash === 'alumni') initAlumniPage();
   if (hash === '' || hash === 'home') { initHomeVideo(); initMapAmbient(); }
 
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// ============= office-hours notice =============
+// shown on Meet a SAPA once per browser tab, so it doesn't reappear after every profile visit
+function showOfficeHoursNotice() {
+  try { if (sessionStorage.getItem('ohNoticeSeen')) return; } catch (e) {}
+  const overlay = document.getElementById('oh-notice');
+  const ok = document.getElementById('oh-notice-ok');
+  const close = () => {
+    overlay.hidden = true;
+    document.removeEventListener('keydown', onKey);
+    try { sessionStorage.setItem('ohNoticeSeen', '1'); } catch (e) {}
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  ok.onclick = close;
+  overlay.onclick = (e) => { if (e.target === overlay) close(); };
+  document.addEventListener('keydown', onKey);
+  overlay.hidden = false;
+  ok.focus();
 }
 
 // ============= advisors / map pin behavior =============
